@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Layered memory",
+    "description": "Automatically distills each completed turn into deduplicated long-term memory (~/.dsh/memory) and workspace memory (memory.md), then offers index-first, section-level recall tools. The model context only names the two memory files and how to consult them; memory contents are never injected. Each eligible turn makes one extra model extraction request. If nothing important and new is found, no memory file is created or changed. Disabling the plugin stops extraction, the memory hint and the recall tools; existing Markdown files remain."
+  }
+}

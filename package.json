@@ -1,0 +1,44 @@
+{
+  "name": "dsh-memory",
+  "version": "1.0.0",
+  "description": "Layered long-term and workspace memory for DeepSeek Harness: automatic per-turn extraction, Markdown indexes, and section-level recall.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "src",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "check": "node --check index.js && node --test test/*.test.mjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "engines": {
+    "node": ">=22.19.0",
+    "dsh": "^0.3.0-rc.3"
+  },
+  "keywords": [
+    "deepseek",
+    "harness",
+    "dsh",
+    "memory",
+    "agent-memory",
+    "cordis"
+  ]
+}
