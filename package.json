@@ -7,12 +7,16 @@
   "main": "./index.js",
   "exports": {
     ".": "./index.js",
+    "./client": "./client.js",
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg",
     "./package.json": "./package.json"
   },
   "files": [
     "index.js",
+    "client.js",
+    "client",
+    "scripts/build-client.mjs",
     "src",
     "cordis.patch.yml",
     "locale/*.json",
@@ -21,17 +25,27 @@
     "LICENSE"
   ],
   "scripts": {
+    "build:client": "node scripts/build-client.mjs",
     "test": "node --test test/*.test.mjs",
-    "check": "node --check index.js && node --test test/*.test.mjs"
+    "check": "node --check index.js && node --check client.js && node --test test/*.test.mjs",
+    "test:settings": "node --test test/settings-client.test.mjs"
   },
   "dsh": {
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-plugin-manager"
+      ]
+    },
     "bundle": {
       "patch": "./cordis.patch.yml"
     }
   },
   "engines": {
     "node": ">=22.19.0",
-    "dsh": "^0.3.0-rc.3"
+    "dsh": "^0.3.0-alpha.1"
   },
   "keywords": [
     "deepseek",

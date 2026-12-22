@@ -1,0 +1,71 @@
+/* All colors, radii and focus surfaces come from the Harness theme. */
+.memory-page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+  padding: 8px 0;
+  color: var(--dsw-alias-label-primary);
+  font-size: 14px;
+  line-height: 20px;
+}
+.memory-page h2, .memory-page h3, .memory-page p { margin: 0; }
+.memory-page h2 { font-size: 18px; font-weight: 500; line-height: 28px; }
+.memory-page p { color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; }
+.memory-page h3 { margin-bottom: 6px; font-size: 13px; font-weight: 500; line-height: 22px; }
+.memory-group { display: flex; flex-direction: column; gap: 8px; }
+.memory-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  padding: 16px;
+  border: 0.5px solid var(--dsw-alias-settings-card-stroke);
+  border-radius: var(--dsw-radius-xl);
+  background: var(--dsw-alias-settings-card-fill);
+}
+.memory-field { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
+.memory-field label { font-size: 13px; line-height: 20px; }
+.memory-field input, .memory-field textarea, .memory-page button {
+  box-sizing: border-box;
+  border-radius: var(--dsw-radius-md);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 22px;
+}
+.memory-field input, .memory-field textarea {
+  width: 100%;
+  max-width: 420px;
+  padding: 6px 10px;
+  border: 0.5px solid var(--dsw-alias-border-l4);
+  outline: none;
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
+}
+.memory-field input { height: 34px; }
+.memory-field textarea { min-height: 76px; resize: vertical; }
+.memory-field input::placeholder, .memory-field textarea::placeholder { color: var(--dsw-alias-label-tertiary); }
+.memory-field input:focus, .memory-field textarea:focus { border-color: var(--dsw-alias-state-business-primary); }
+.memory-field input:disabled, .memory-field textarea:disabled { opacity: .55; }
+.memory-field [aria-invalid="true"], .memory-field input[aria-invalid="true"]:focus, .memory-field textarea[aria-invalid="true"]:focus { border-color: var(--dsw-alias-state-error-primary); }
+.memory-field input[aria-invalid="true"]:focus-visible, .memory-field textarea[aria-invalid="true"]:focus-visible { outline-color: var(--dsw-alias-state-error-primary); }
+.memory-field .memory-meta { color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; }
+.memory-field .memory-error, .memory-alert { color: var(--dsw-alias-state-error-primary); font-size: 12px; line-height: 18px; }
+.memory-error, .memory-alert { overflow-wrap: anywhere; }
+.memory-segment { display: inline-flex; gap: 3px; padding: 3px; background: var(--dsw-alias-bg-layer-1); border: 0.5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md); }
+.memory-segment button { border: 0; background: transparent; color: var(--dsw-alias-label-secondary); padding: 4px 12px; cursor: pointer; }
+.memory-segment button[aria-pressed="true"] { color: var(--dsw-alias-label-primary); background: var(--dsw-alias-interactive-bg-hover); }
+.memory-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.memory-page .memory-button { border: 0.5px solid transparent; background: transparent; padding: 6px 14px; min-height: 36px; color: var(--dsw-alias-label-primary); cursor: pointer; }
+.memory-page .memory-primary { background: var(--dsw-alias-button-primary-fill); color: var(--dsw-alias-label-primary-foreground); }
+.memory-page .memory-secondary { border-color: var(--dsw-alias-border-l3); }
+.memory-page button:hover:not(:disabled) { filter: brightness(.97); background-color: var(--dsw-alias-interactive-bg-hover); }
+.memory-page .memory-primary:hover:not(:disabled) { background-color: var(--dsw-alias-button-primary-hover); }
+.memory-page button:disabled { opacity: .45; cursor: default; }
+.memory-page button:focus-visible, .memory-field input:focus-visible, .memory-field textarea:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 2px; }
+.memory-workspace { display: flex; flex-direction: column; gap: 2px; padding-bottom: 12px; border-bottom: 0.5px solid var(--dsw-alias-border-l2); }
+.memory-status { min-height: 20px; color: var(--dsw-alias-label-secondary); font-size: 12px; }
+.memory-footnote { font-size: 11px; line-height: 17px; color: var(--dsw-alias-label-tertiary); }
+.memory-inline { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+@media (prefers-reduced-motion: no-preference) { .memory-page button { transition: background-color 120ms ease; } }
+@media (pointer: coarse) { .memory-field input, .memory-field textarea { font-size: 16px; } }
