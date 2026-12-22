@@ -13,6 +13,7 @@ import { MemoryPipeline, TurnCollector, resolveRoute } from './src/extract.js'
 import { MemoryStore } from './src/store.js'
 import { registerMemoryPrompt } from './src/prompt.js'
 import { registerMemoryTools, resolveWorkspaceRoot } from './src/tools.js'
+import { registerSettingsRoute } from './src/settings-route.js'
 
 export const name = 'dsh-memory'
 export const inject = ['tools', 'systemPrompt', 'llm']
@@ -26,6 +27,7 @@ export function createMemoryRuntime(ctx, configInput = {}, { logger = console } 
   const store = new MemoryStore({ memoryDir: config.memoryDir })
   const collector = new TurnCollector({ userSourceKinds: config.userSourceKinds })
   const pipeline = new MemoryPipeline({ store, llm: ctx.llm, config, logger })
+  registerSettingsRoute(ctx, configInput, logger)
   registerMemoryPrompt(ctx)
   registerMemoryTools(ctx, store)
 
