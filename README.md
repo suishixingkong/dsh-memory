@@ -1,5 +1,7 @@
 # dsh-memory
 
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](https://github.com/suishixingkong/dsh-memory/blob/main/LICENSE)
+
 为 DeepSeek Harness 提供两层可持久化、可追溯的 Markdown 记忆：
 
 - **长期记忆**：`~/.dsh/memory/memory.md` 是关于长期有用信息的**汇总索引**，只概要介绍 `~/.dsh/memory/` 下的其它记忆文件。每个详细文件按信息类型分类保存，开头是该文件自己的检索目录，正文按稳定章节 ID 保存。
@@ -150,4 +152,4 @@ npm test
 
 ## 许可
 
-MIT
+本项目采用 [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE)（`LicenseRef-MITNC-1.0`）。完整条款和版权声明见 [`LICENSE`](LICENSE)。

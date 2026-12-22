@@ -2,7 +2,7 @@
   "name": "dsh-memory",
   "version": "1.0.0",
   "description": "Layered long-term and workspace memory for DeepSeek Harness: automatic per-turn extraction, Markdown indexes, and section-level recall.",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "main": "./index.js",
   "exports": {
