@@ -88,7 +88,9 @@ test('runtime wires real turn/end events to extraction, files, tools and static 
     const warnings = []
     const runtime = createMemoryRuntime(ctx, { memoryDir, maxAttempts: 1 }, { logger: { info() {}, warn: message => warnings.push(message) } })
     assert.deepEqual(ctx.meta.tools.map(tool => tool.name).sort(), ['memory_read_index', 'memory_read_section', 'memory_read_toc'])
-    assert.equal(ctx.meta.sections.length, 1)
+    assert.equal(ctx.meta.sections.length, 2)
+    assert.deepEqual(ctx.meta.sections.map(section => section.name), ['memory:paths', 'memory:injected'])
+    assert.equal(typeof ctx.meta.sections[1].text, 'function')
     const session = {
       id: 'session-real-shape',
       header: { cwd },
@@ -112,10 +114,18 @@ test('runtime wires real turn/end events to extraction, files, tools and static 
     assert.ok((await readFile(path.join(memoryDir, 'preferences.md'), 'utf8')).includes('运行时保存的长期事实'))
     assert.ok((await readFile(path.join(cwd, 'memory.md'), 'utf8')).includes('运行时保存的工作区事实'))
 
-    // The main prompt section is still only the static path/tool hint, never memory bodies.
+    // Default inject mode: the static guidance never contains bodies, while the
+    // separate dynamic section loads only current header indexes (titles and
+    // summaries) for the next assembly. Bodies require memory_read_section.
     assert.equal(ctx.meta.sections[0].text, ctx.meta.sections[0].text.trim())
     assert.ok(!ctx.meta.sections[0].text.includes('运行时保存的长期事实'))
     assert.ok(!ctx.meta.sections[0].text.includes('运行时保存的工作区事实'))
+    const injected = ctx.meta.sections[1].text({ session })
+    assert.ok(injected.includes('- S01 · 默认中文 — 沟通语言'))
+    assert.ok(injected.includes('- W01 · 测试命令 — npm test'))
+    assert.ok(!injected.includes('运行时保存的长期事实'))
+    assert.ok(!injected.includes('运行时保存的工作区事实'))
+    assert.ok(injected.includes('call `memory_read_section` to read the corresponding body'))
 
     // Second turn: existing memory is passed only to the extractor for dedupe.
     for (const event of completedTurn(2, '继续使用中文。', '好的。')) emit(event)
@@ -124,8 +134,12 @@ test('runtime wires real turn/end events to extraction, files, tools and static 
     assert.ok(calls[1].messages[0].content[0].text.includes('运行时保存的长期事实'), 'existing detail goes to the auxiliary extractor')
     const preferences = await readFile(path.join(memoryDir, 'preferences.md'), 'utf8')
     assert.equal((preferences.match(/运行时保存的长期事实/g) ?? []).length, 1)
-    assert.equal(ctx.meta.sections[0].text, ctx.meta.sections[0].text)
     assert.ok(!ctx.meta.sections[0].text.includes('运行时保存的长期事实'))
+    const injectedAgain = ctx.meta.sections[1].text({ session })
+    assert.ok(injectedAgain.includes('- S01 · 默认中文 — 沟通语言'))
+    assert.ok(injectedAgain.includes('- W01 · 测试命令 — npm test'))
+    assert.ok(!injectedAgain.includes('运行时保存的长期事实'))
+    assert.ok(!injectedAgain.includes('运行时保存的工作区事实'))
 
     // Third turn with no important new information leaves the files untouched.
     const before = await readFile(path.join(memoryDir, 'memory.md'), 'utf8')

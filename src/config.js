@@ -1,5 +1,6 @@
 import { homedir as osHomedir } from 'node:os'
 import path from 'node:path'
+import { INJECT_CATEGORIES, INJECT_SCOPES, RECALL_MODES } from './recall-options.js'
 
 /** Defaults for the host-only bundle. All limits are deliberately finite. */
 export const DEFAULT_CONFIG = Object.freeze({
@@ -15,6 +16,10 @@ export const DEFAULT_CONFIG = Object.freeze({
   maxAttempts: 2,
   maxQueue: 100,
   userSourceKinds: Object.freeze(['user', 'goal']),
+  recallMode: 'inject',
+  injectScope: 'both',
+  injectCategories: Object.freeze([...INJECT_CATEGORIES]),
+  injectMaxChars: 6000,
 })
 
 const CONFIG_KEYS = new Set(Object.keys(DEFAULT_CONFIG))
@@ -35,6 +40,13 @@ function optionalString(name, value) {
 function expandHome(value, homedir) {
   if (value === '~') return homedir
   if (value.startsWith('~/') || value.startsWith('~\\')) return path.join(homedir, value.slice(2))
+  return value
+}
+
+function enumValue(name, value, allowed) {
+  if (typeof value !== 'string' || !allowed.includes(value)) {
+    throw new TypeError(`dsh-memory: ${name} must be one of ${allowed.join(', ')}`)
+  }
   return value
 }
 
@@ -90,6 +102,15 @@ export function resolveConfig(input = {}, env = {}) {
   }
   const userSourceKinds = Object.freeze([...new Set(merged.userSourceKinds.map(kind => kind.trim()))])
 
+  const recallMode = enumValue('recallMode', merged.recallMode, RECALL_MODES)
+  const injectScope = enumValue('injectScope', merged.injectScope, INJECT_SCOPES)
+  if (!Array.isArray(merged.injectCategories) || merged.injectCategories.length === 0
+      || merged.injectCategories.some(category => typeof category !== 'string' || !INJECT_CATEGORIES.includes(category))) {
+    throw new TypeError(`dsh-memory: injectCategories must be a non-empty array drawn from ${INJECT_CATEGORIES.join(', ')}`)
+  }
+  const injectCategories = Object.freeze([...new Set(merged.injectCategories)])
+  const injectMaxChars = integerInRange('injectMaxChars', merged.injectMaxChars, 500, 100_000)
+
   return Object.freeze({
     memoryDir,
     provider,
@@ -103,5 +124,9 @@ export function resolveConfig(input = {}, env = {}) {
     maxAttempts,
     maxQueue,
     userSourceKinds,
+    recallMode,
+    injectScope,
+    injectCategories,
+    injectMaxChars,
   })
 }

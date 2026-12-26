@@ -1,8 +1,9 @@
 /**
  * dsh-memory host plugin.
  *
- * - Registers a short system-prompt section naming the two memory files, never
- *   their contents.
+ * - Registers configurable memory-recall guidance and, in inject/hybrid mode,
+ *   a bounded dynamic system-prompt section containing memory header indexes
+ *   only; section bodies still require explicit memory_read_section calls.
  * - Registers three read-only staged recall tools.
  * - On every committed turn/end, queues an auxiliary LLM extraction for
  *   durable non-duplicate long-term and workspace memories.
@@ -28,7 +29,7 @@ export function createMemoryRuntime(ctx, configInput = {}, { logger = console } 
   const collector = new TurnCollector({ userSourceKinds: config.userSourceKinds })
   const pipeline = new MemoryPipeline({ store, llm: ctx.llm, config, logger })
   registerSettingsRoute(ctx, configInput, logger)
-  registerMemoryPrompt(ctx)
+  registerMemoryPrompt(ctx, config, store)
   registerMemoryTools(ctx, store)
 
   ctx.effect(() => () => {

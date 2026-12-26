@@ -11,6 +11,10 @@ test('config materializes defaults and expands ~ from the supplied home', () => 
   assert.equal(config.maxTokens, DEFAULT_CONFIG.maxTokens)
   assert.equal(config.timeoutMs, 60_000)
   assert.deepEqual([...config.userSourceKinds], ['user', 'goal'])
+  assert.equal(config.recallMode, 'inject')
+  assert.equal(config.injectScope, 'both')
+  assert.deepEqual([...config.injectCategories], ['preferences', 'profile', 'knowledge', 'projects', 'other'])
+  assert.equal(config.injectMaxChars, 6000)
   assert.ok(Object.isFrozen(config))
 })
 
@@ -31,6 +35,14 @@ test('invalid config is rejected at activation', () => {
   assert.throws(() => resolveConfig({ memoryDir: '' }), /memoryDir/)
   assert.throws(() => resolveConfig({ userSourceKinds: [] }), /userSourceKinds/)
   assert.throws(() => resolveConfig({ userSourceKinds: ['user', ' '] }), /userSourceKinds/)
+  assert.throws(() => resolveConfig({ recallMode: 'always' }), /recallMode/)
+  assert.throws(() => resolveConfig({ injectScope: 'all' }), /injectScope/)
+  assert.throws(() => resolveConfig({ injectCategories: [] }), /injectCategories/)
+  assert.throws(() => resolveConfig({ injectCategories: ['preferences', 'unknown'] }), /injectCategories/)
+  assert.throws(() => resolveConfig({ injectCategories: 'preferences' }), /injectCategories/)
+  assert.throws(() => resolveConfig({ injectMaxChars: 499 }), /injectMaxChars/)
+  assert.throws(() => resolveConfig({ injectMaxChars: 100_001 }), /injectMaxChars/)
+  assert.throws(() => resolveConfig({ injectMaxChars: 6000.5 }), /injectMaxChars/)
 })
 
 test('user source kinds are deduplicated and memoryDir accepts an absolute path', () => {
@@ -39,4 +51,18 @@ test('user source kinds are deduplicated and memoryDir accepts an absolute path'
   assert.equal(config.memoryDir, memoryDir)
   assert.equal(config.temperature, 0)
   assert.deepEqual([...config.userSourceKinds], ['user', 'goal'])
+})
+
+test('recall settings accept valid explicit values and deduplicate categories', () => {
+  const config = resolveConfig({
+    recallMode: 'hybrid',
+    injectScope: 'workspace',
+    injectCategories: ['knowledge', 'preferences', 'knowledge'],
+    injectMaxChars: 12_000,
+  })
+  assert.equal(config.recallMode, 'hybrid')
+  assert.equal(config.injectScope, 'workspace')
+  assert.deepEqual([...config.injectCategories], ['knowledge', 'preferences'])
+  assert.ok(Object.isFrozen(config.injectCategories))
+  assert.equal(config.injectMaxChars, 12_000)
 })
