@@ -1,12 +1,12 @@
 {
   "meta": {
     "title": "分层记忆",
-    "description": "在每轮对话结束后自动提炼不重复的长期记忆（~/.dsh/memory）与当前工作区记忆（memory.md），并提供先索引、再目录、最后仅读目标章节的回忆工具。模型上下文只说明两类记忆文件及回溯路径，不注入记忆内容。每个符合条件的轮次会额外发起一次模型提炼请求；没有重要且非重复的新信息时不创建或修改记忆文件。停用插件后不再自动提炼，也不再提供记忆提示和读取工具，已有 Markdown 文件保留。"
+    "description": "在每轮对话结束后自动提炼不重复的长期记忆（~/.dsh/memory）与当前工作区记忆（memory.md），并提供先索引、再目录、最后仅读目标章节的回忆工具。记忆使用模式可配置：默认只把选定类别的长期记忆与工作区记忆的头部索引/目录（章节 ID、标题、概要）注入系统提示，正文仍由模型按需调用只读工具读取；也可要求模型先主动检索索引，或保留仅按需查阅的旧模式。没有重要且非重复的新信息时不创建或修改记忆文件。停用插件后不再自动提炼、注入或提供读取工具，已有 Markdown 文件保留。"
   },
   "settings": {
     "nav": "记忆",
     "title": "记忆",
-    "intro": "把值得保留的信息写进 Markdown；需要时让模型按索引和章节回溯。",
+    "intro": "把值得保留的信息写进 Markdown；可自动注入头部索引、要求模型主动检索正文，或按需逐级回溯。",
     "storage": "存储位置",
     "storageHint": "长期记忆按分类保存；工作区记忆只写入各工作区根目录的 memory.md。",
     "memoryDir": "长期记忆目录",
@@ -49,6 +49,28 @@
     "userSourceKinds": "用户消息来源类型",
     "userSourceKindsHint": "每行或逗号分隔一项；默认仅 user 和 goal，不接收运行时提醒。",
     "userSourceKindsPlaceholder": "每行一项，例如 user",
+    "recall": "记忆注入与检索",
+    "recallHint": "选择插件如何让主模型获得记忆。自动注入只把头部索引与目录放进系统提示，不注入正文；模型需调用回忆工具读取相关正文。主动检索会要求模型在处理任务前先读取长期与工作区索引。",
+    "recallMode": "记忆使用模式",
+    "recallModeHint": "自动注入头部索引（默认）不包含章节正文；主动检索要求先查索引并读取正文；两者同时启用；仅按需查阅为旧行为。",
+    "recallModeOption_passive": "仅按需查阅（旧行为）",
+    "recallModeOption_proactive": "主动检索",
+    "recallModeOption_inject": "自动注入头部索引",
+    "recallModeOption_hybrid": "自动注入头部索引 + 主动检索",
+    "injectScope": "自动注入范围",
+    "injectScopeHint": "在自动注入模式下选择注入哪些记忆文件的头部索引：长期记忆、工作区记忆或两者。",
+    "injectScopeOption_long_term": "仅长期记忆",
+    "injectScopeOption_workspace": "仅工作区记忆",
+    "injectScopeOption_both": "长期记忆和工作区记忆",
+    "injectCategories": "注入索引的长期记忆类别",
+    "injectCategoriesHint": "仅勾选类别的长期记忆文件头部索引会进入系统提示；工作区记忆不受此列表限制。",
+    "injectCategoriesOption_preferences": "用户偏好与协作",
+    "injectCategoriesOption_profile": "用户身份与背景",
+    "injectCategoriesOption_knowledge": "可复用知识与经验",
+    "injectCategoriesOption_projects": "长期项目与关系",
+    "injectCategoriesOption_other": "其它长期信息",
+    "injectMaxChars": "索引注入字符预算",
+    "injectMaxCharsHint": "每轮最多注入的头部索引字符数（仅章节 ID、标题与概要，不含正文）。预算在可用的工作区与长期类别之间轮流分配；放不下的索引条目会整条省略，并提示模型用回忆工具查看。",
     "range": "{min}–{max}",
     "defaultIs": "默认 {value}",
     "save": "保存",
@@ -75,6 +97,8 @@
     "rangeError": "取值范围为 {min}–{max}。",
     "routeError": "Provider、模型须一起设置；推理强度只在固定模型时可用。",
     "sourcesError": "至少填写一个不重复的来源类型。",
+    "categoriesError": "至少勾选一个长期记忆类别。",
+    "optionError": "请选择一个有效选项。",
     "directoryError": "请输入非空目录，不要以 / 或 \\ 结尾。"
   }
 }

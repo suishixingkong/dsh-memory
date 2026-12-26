@@ -194,6 +194,8 @@ export function MemorySettingsPanel({ model, api, t }: { model: SettingsModel; a
     const field = FIELD_BY_KEY[key]
     if (validation[key] === 'route') return t('routeError')
     if (field.type === 'sources') return t('sourcesError')
+    if (field.type === 'multi') return t('categoriesError')
+    if (field.type === 'select') return t('optionError')
     if (field.type === 'text') return t(field.optional ? 'routeError' : 'directoryError')
     const value = draft[key]?.trim()
     if (!value) return t('required')
@@ -269,11 +271,27 @@ export function MemorySettingsPanel({ model, api, t }: { model: SettingsModel; a
             onChange: (event: { currentTarget: { value: string } }) => { if (event.currentTarget.value !== draft[key]) { setResetRaw(undefined); setNotice(null); setEditCount(n => n + 1); model.update(key, event.currentTarget.value) } },
           }
           return <div className="memory-field" key={key}>
-            <label htmlFor={label}>{t(key)}</label>
-            {field.type === 'sources' ? <textarea {...shared} rows={3} spellCheck={false} placeholder={t('userSourceKindsPlaceholder')} /> :
-              <input {...shared} {...controlsFor(field)} type={field.type === 'text' ? 'text' : 'number'}
-                inputMode={field.type === 'float' ? 'decimal' : field.type === 'integer' ? 'numeric' : undefined}
-                autoComplete="off" spellCheck={false} placeholder={field.placeholder ? t(`${key}Placeholder`) : undefined} />}
+            {field.type === 'multi' ? <label id={label}>{t(key)}</label> : <label htmlFor={label}>{t(key)}</label>}
+            {field.type === 'select' ? <select {...shared}>
+                {field.options.map((option: string) => <option key={option} value={option}>{t(`${key}Option_${option}`)}</option>)}
+              </select>
+              : field.type === 'multi' ? <div className="memory-choices" role="group" aria-labelledby={label} aria-describedby={describedBy}>
+                {field.options.map((option: string) => {
+                  const selected = (draft[key] ?? '').split(/[\r\n,]+/).map(entry => entry.trim()).filter(Boolean)
+                  return <label className="memory-choice" key={option}>
+                    <input type="checkbox" name={key} value={option} checked={selected.includes(option)} disabled={!editable || busy}
+                      onChange={event => {
+                        const next = event.currentTarget.checked ? [...new Set([...selected, option])] : selected.filter(entry => entry !== option)
+                        setResetRaw(undefined); setNotice(null); setEditCount(n => n + 1); model.update(key, next.join('\n'))
+                      }} />
+                    <span>{t(`${key}Option_${option}`)}</span>
+                  </label>
+                })}
+              </div>
+              : field.type === 'sources' ? <textarea {...shared} rows={3} spellCheck={false} placeholder={t('userSourceKindsPlaceholder')} /> :
+                <input {...shared} {...controlsFor(field)} type={field.type === 'text' ? 'text' : 'number'}
+                  inputMode={field.type === 'float' ? 'decimal' : field.type === 'integer' ? 'numeric' : undefined}
+                  autoComplete="off" spellCheck={false} placeholder={field.placeholder ? t(`${key}Placeholder`) : undefined} />}
             <p id={hint}>{t(`${key}Hint`)}{(field.type === 'integer' || field.type === 'float') && <span> · {t('range', { min: field.min, max: field.max })} · {t('defaultIs', { value: field.default })}</span>}</p>
             {editable && Object.hasOwn(state.base.inherited, key) && field.key !== 'memoryDir' && <div className="memory-meta">{t('inherited', { value: Array.isArray(state.base.inherited[key]) ? state.base.inherited[key].join(', ') : String(state.base.inherited[key] || '—') })}</div>}
             {error && <div className="memory-error" id={`${label}-error`}>{error}</div>}

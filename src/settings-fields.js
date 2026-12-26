@@ -3,12 +3,17 @@
  * is bundled into the browser half; it contains no Node or Harness imports.
  * Values are stored as strings/numbers/arrays, with blank fields left unset.
  */
+import { INJECT_CATEGORIES, INJECT_SCOPES, RECALL_MODES } from './recall-options.js'
+
+export { INJECT_CATEGORIES, INJECT_SCOPES, RECALL_MODES }
+
 export const GROUPS = [
   { id: 'storage', fields: ['memoryDir'] },
   { id: 'extraction', fields: ['provider', 'model', 'reasoningEffort'] },
   { id: 'budget', fields: ['maxTokens', 'temperature', 'maxInputChars', 'maxExistingChars'] },
   { id: 'reliability', fields: ['timeoutMs', 'maxAttempts', 'maxQueue'] },
   { id: 'sources', fields: ['userSourceKinds'] },
+  { id: 'recall', fields: ['recallMode', 'injectScope', 'injectCategories', 'injectMaxChars'] },
 ]
 
 /** Private exact path below the connection's /api carrier. */
@@ -28,6 +33,10 @@ export const FIELDS = [
   { key: 'maxAttempts', type: 'integer', default: 2, min: 1, max: 5 },
   { key: 'maxQueue', type: 'integer', default: 100, min: 1, max: 10000 },
   { key: 'userSourceKinds', type: 'sources', default: ['user', 'goal'] },
+  { key: 'recallMode', type: 'select', options: RECALL_MODES, default: 'inject' },
+  { key: 'injectScope', type: 'select', options: INJECT_SCOPES, default: 'both' },
+  { key: 'injectCategories', type: 'multi', options: INJECT_CATEGORIES, default: [...INJECT_CATEGORIES] },
+  { key: 'injectMaxChars', type: 'integer', default: 6000, min: 500, max: 100000 },
 ]
 export const FIELD_BY_KEY = Object.fromEntries(FIELDS.map(field => [field.key, field]))
 
@@ -42,13 +51,17 @@ export class SettingsError extends Error {
 
 function parseField(field, raw) {
   if (typeof raw === 'string') raw = raw.trim()
+  if (field.type === 'select') {
+    if (typeof raw !== 'string' || !field.options.includes(raw)) throw new Error()
+    return raw
+  }
   if (field.type === 'text') {
     if (typeof raw !== 'string') throw new Error()
     if (field.optional) return raw
     if (!raw || /[\\/]$/.test(raw)) throw new Error()
     return raw
   }
-  if (field.type === 'sources') {
+  if (field.type === 'sources' || field.type === 'multi') {
     const list = typeof raw === 'string' ? raw.split(/[\r\n,]+/) : raw
     if (!Array.isArray(list)) throw new Error()
     const kinds = []
@@ -60,6 +73,7 @@ function parseField(field, raw) {
         if (typeof raw === 'string') continue
         throw new Error()
       }
+      if (field.type === 'multi' && !field.options.includes(kind)) throw new Error()
       if (!kinds.includes(kind)) kinds.push(kind)
     }
     if (!kinds.length) throw new Error()
@@ -101,7 +115,7 @@ export function draftFromConfig(raw = {}) {
   const draft = {}
   for (const field of FIELDS) {
     const value = raw[field.key] ?? field.default
-    draft[field.key] = field.type === 'sources' ? Array.isArray(value) ? value.join('\n') : String(value ?? '')
+    draft[field.key] = field.type === 'sources' || field.type === 'multi' ? Array.isArray(value) ? value.join('\n') : String(value ?? '')
       : value === '' ? '' : String(value)
   }
   return draft
@@ -120,12 +134,13 @@ export function fromRawConfig(config, mode = 'normal') {
   let values
   const inherited = {}
   const raw = { ...config }
+  const isList = field => field.type === 'sources' || field.type === 'multi'
   for (const field of FIELDS) {
     if (!Object.hasOwn(raw, field.key)) {
       values ??= checkFields(raw)
-      raw[field.key] = field.type === 'sources' ? [...values[field.key]] : values[field.key]
-      inherited[field.key] = field.type === 'sources' ? [...field.default] : field.default
-    } else if (field.key === 'userSourceKinds') raw[field.key] = [...raw[field.key]]
+      raw[field.key] = isList(field) ? [...values[field.key]] : values[field.key]
+      inherited[field.key] = isList(field) ? [...field.default] : field.default
+    } else if (isList(field)) raw[field.key] = Array.isArray(raw[field.key]) ? [...raw[field.key]] : raw[field.key]
   }
   try {
     // Validate all raw string shapes including trimming. Unknown raw keys are
@@ -152,7 +167,7 @@ export function editPayload(draft, base) {
         if (value === before && String(value) !== String(base.raw[field.key])) continue
       }
     }
-    if (field.type === 'sources' && typeof value === 'string') {
+    if ((field.type === 'sources' || field.type === 'multi') && typeof value === 'string') {
       value = value.split(/[\r\n,]+/).map(entry => entry.trim()).filter(Boolean)
       const before = Array.isArray(base.raw[field.key]) ? base.raw[field.key] : base.values[field.key]
       if (JSON.stringify(value) === JSON.stringify(before)) continue
@@ -167,7 +182,7 @@ export function editPayload(draft, base) {
       if (field.type === 'sources' && typeof base.inherited[field.key] === 'string')
         return JSON.stringify(value) === JSON.stringify(base.inherited[field.key].split(/[\r\n,]+/).map(k => k.trim()).filter(Boolean))
       if (Array.isArray(value)) return Array.isArray(base.inherited[field.key]) && JSON.stringify(value) === JSON.stringify(base.inherited[field.key])
-      return typeof value === 'number' && String(value) === String(base.inherited[field.key])
+      return value === base.inherited[field.key] || typeof value === 'number' && String(value) === String(base.inherited[field.key])
     })()
     if (!sameAsInherited && value !== rawValue && (typeof value !== 'object' || !Object.is(value, rawValue))) {
       dirty = true

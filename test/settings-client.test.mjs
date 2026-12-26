@@ -95,11 +95,16 @@ test('built client artifact registers a real settings section and cleans up styl
 test('every config field has a unique control, constraints, and a bilingual description', () => {
   const keys = FIELDS.map(field => field.key)
   assert.deepEqual(GROUPS.flatMap(group => group.fields), keys)
-  assert.equal(new Set(keys).size, 12)
+  assert.equal(new Set(keys).size, 16)
   assert.deepEqual(Object.keys(en).sort(), Object.keys(zh).sort())
   const source = readFileSync(new URL('../client/memory-settings.tsx', import.meta.url), 'utf8')
   for (const match of source.matchAll(/\bt\('([a-zA-Z]+)'/g)) assert.ok(match[1] in zh, `translation ${match[1]} missing`)
   for (const key of keys) for (const language of [zh, en]) assert.ok(language[key] && language[`${key}Hint`], `label/hint for ${key}`)
+  for (const field of FIELDS.filter(field => field.options)) {
+    for (const option of field.options) for (const language of [zh, en]) {
+      assert.ok(language[`${field.key}Option_${option}`], `option label for ${field.key}=${option}`)
+    }
+  }
 })
 
 test('native field parsing rejects invalid types, ranges and incomplete routes and preserves valid explicit values', () => {
@@ -108,15 +113,22 @@ test('native field parsing rejects invalid types, ranges and incomplete routes a
     provider: ' custom ', model: 'model-v', reasoningEffort: 'high', memoryDir: 'C:/memories',
     maxTokens: '128', temperature: '0', timeoutMs: '600000', maxInputChars: '500000', maxExistingChars: '2000000',
     maxAttempts: '5', maxQueue: '10000', userSourceKinds: 'user, goal\n user ,\n',
+    recallMode: 'proactive', injectScope: 'workspace', injectCategories: 'preferences, knowledge\npreferences', injectMaxChars: '8000',
   }))
   assert.equal(configured.provider, 'custom'); assert.equal(configured.temperature, 0)
   assert.deepEqual(configured.userSourceKinds, ['user', 'goal'])
+  assert.equal(configured.recallMode, 'proactive')
+  assert.equal(configured.injectScope, 'workspace')
+  assert.deepEqual(configured.injectCategories, ['preferences', 'knowledge'])
+  assert.equal(configured.injectMaxChars, 8000)
   assert.equal(checkFields({ ...draftFromConfig({}), provider: ' ', model: ' ', reasoningEffort: ' ' }).provider, '')
   for (const [key, value] of [
     ['memoryDir', ''], ['memoryDir', 'C:/'], ['memoryDir', 'C:\\'], ['provider', 'x'], ['reasoningEffort', 'high'],
     ['maxTokens', '127'], ['maxTokens', '2048.5'], ['maxTokens', 'NaN'], ['temperature', '-0.1'], ['temperature', '2.01'],
     ['timeoutMs', '999'], ['maxInputChars', '999'], ['maxExistingChars', '99999999'], ['maxAttempts', '0'],
     ['maxAttempts', '6'], ['maxQueue', '0'], ['userSourceKinds', ''], ['userSourceKinds', '\n,,\n'],
+    ['recallMode', 'auto'], ['injectScope', 'all'], ['injectCategories', ''], ['injectCategories', 'preferences\nunknown'],
+    ['injectMaxChars', '499'], ['injectMaxChars', '100001'], ['injectMaxChars', '6000.5'],
   ]) assert.throws(() => checkFields({ ...draftFromConfig({}), [key]: value }), error => error.code === 'invalid' && Boolean(error.fields[key]), `${key}=${value}`)
 })
 
@@ -128,6 +140,10 @@ test('dirty tracking treats default source kinds as inherited and saves only exp
   assert.equal(editPayload(withSpacing, base).dirty, false)
   const changed = editPayload({ ...draft, maxTokens: '8192', provider: 'custom', model: 'fast', userSourceKinds: 'user,\ngoal' }, base)
   assert.deepEqual(changed, { dirty: true, fields: { provider: 'custom', model: 'fast', maxTokens: 8192 } })
+  assert.deepEqual(editPayload({ ...draft, recallMode: 'proactive', injectScope: 'workspace', injectCategories: 'knowledge\npreferences', injectMaxChars: '8000' }, base), {
+    dirty: true,
+    fields: { recallMode: 'proactive', injectScope: 'workspace', injectCategories: ['knowledge', 'preferences'], injectMaxChars: 8000 },
+  })
 })
 
 test('restore-defaults draft writes back the non-default directory and budget without pinning inherited defaults', () => {
@@ -212,20 +228,26 @@ test('real React SSR contains all groups, labels, hints, default ranges and inhe
     const routeOnlyHints = new Set(['provider', 'providerHint', 'model', 'modelHint', 'reasoningEffort', 'reasoningEffortHint', 'reasoningEffortPlaceholder', 'userSourceKindsPlaceholder'])
     for (const optionalTemplate of ['defaultIs', 'inherited']) routeOnlyHints.add(optionalTemplate)
     const stateOnly = new Set(['loading', 'unavailable', 'readonly', 'restartNotice', 'disabled', 'undoReset', 'modified', 'saved', 'saving', 'nav'])
-    const errorOnly = /^error|^invalid|^range|^required|^integer|^directory|^routeError|^sourcesError/
+    const errorOnly = /^error|^invalid|^range|^required|^integer|^directory|^routeError|^sourcesError|^categoriesError|^optionError/
     for (const [key, phrase] of Object.entries(en)) {
       if (!routeOnlyHints.has(key) && !stateOnly.has(key) && !errorOnly.test(key)) assert.ok(html.includes(phrase), `rendered ${key}`)
     }
-    assert.ok(markup.includes('<h2>Memory</h2>')); assert.equal((markup.match(/<input /g) ?? []).length, 8, 'route fields hidden in session mode'); assert.equal((markup.match(/<textarea /g) ?? []).length, 1, 'source kinds input')
+    assert.ok(markup.includes('<h2>Memory</h2>'))
+    assert.equal((markup.match(/<input /g) ?? []).length, 14, 'route fields hidden in session mode; 5 category checkboxes visible')
+    assert.equal((markup.match(/<input type="checkbox"/g) ?? []).length, 5, 'one checkbox per long-term category')
+    assert.equal((markup.match(/<textarea /g) ?? []).length, 1, 'source kinds input')
+    assert.equal((markup.match(/<select /g) ?? []).length, 2, 'recall mode and injection scope selects')
     assert.ok(markup.includes('type="number"') && markup.includes('min="0"') && markup.includes('max="2"') && markup.includes('step="any"'))
     for (const key of GROUPS.flatMap(group => group.fields)) {
       if (routeOnlyHints.has(key)) assert.ok(!markup.includes(`name="${key}"`), `route control hidden: ${key}`)
       else assert.ok(markup.includes(`name="${key}"`), `one control for ${key}`)
     }
-    assert.equal((markup.match(/<section /g) ?? []).length, 5, 'five config groups')
+    assert.equal((markup.match(/<section /g) ?? []).length, 6, 'six config groups')
     assert.ok(!markup.includes('undefined–undefined'), 'non-numeric fields do not show an undefined range')
     assert.ok(markup.includes('aria-pressed="true">Use session model'), 'default route mode')
     assert.ok(!markup.includes('name="provider"'), 'session provider not shown')
-    for (const value of ['128–32768', '0–2', '1000–500000', '1000–2000000', '1000–600000', '1–5', '1–10000']) assert.ok(html.includes(value), `range ${value}`)
+    for (const value of ['128–32768', '0–2', '1000–500000', '1000–2000000', '1000–600000', '1–5', '1–10000', '500–100000']) assert.ok(html.includes(value), `range ${value}`)
+    assert.ok(markup.includes('<option value="inject"'), 'default recall mode rendered')
+    assert.match(markup, /<input[^>]*value="preferences"[^>]*checked=""|<input[^>]*checked=""[^>]*value="preferences"/, 'default categories checked')
   } finally { stop() }
 })

@@ -1,12 +1,12 @@
 {
   "meta": {
     "title": "Layered memory",
-    "description": "Automatically distills each completed turn into deduplicated long-term memory (~/.dsh/memory) and workspace memory (memory.md), then offers index-first, section-level recall tools. The model context only names the two memory files and how to consult them; memory contents are never injected. Each eligible turn makes one extra model extraction request. If nothing important and new is found, no memory file is created or changed. Disabling the plugin stops extraction, the memory hint and the recall tools; existing Markdown files remain."
+    "description": "Automatically distills each completed turn into deduplicated long-term memory (~/.dsh/memory) and workspace memory (memory.md), then offers index-first, section-level recall tools. Recall behavior is configurable: by default only the opening header indexes and tables of contents (section IDs, titles and summaries) of selected long-term categories and workspace memory are injected into the system prompt; section bodies still require the model to call the read-only recall tools. Proactive recall can require checking indexes first, and a passive on-demand mode is also available. If nothing important and new is found, no memory file is created or changed. Disabling the plugin stops extraction, injection and the recall tools; existing Markdown files remain."
   },
   "settings": {
     "nav": "Memory",
     "title": "Memory",
-    "intro": "Keep useful facts in Markdown and let the model recall them by index and section.",
+    "intro": "Keep useful facts in Markdown, inject only their header indexes automatically, ask the model to search and read bodies proactively, or recall them by index and section on demand.",
     "storage": "Storage",
     "storageHint": "Long-term memories are saved by category. Workspace memories live in each workspace root's memory.md.",
     "memoryDir": "Long-term memory directory",
@@ -49,6 +49,28 @@
     "userSourceKinds": "User message source kinds",
     "userSourceKindsHint": "One per line or comma-separated. Defaults to user and goal only; runtime reminders are excluded.",
     "userSourceKindsPlaceholder": "One per line, e.g. user",
+    "recall": "Recall and injection",
+    "recallHint": "Choose how the main model receives stored memory. Injection adds only header indexes and tables of contents to the system prompt, never section bodies; the model must call the recall tools to read relevant bodies. Proactive recall requires checking the long-term and workspace indexes before task work.",
+    "recallMode": "Memory use mode",
+    "recallModeHint": "Inject header indexes (default) adds only indexes and TOCs, not section bodies; proactive requires checking indexes and reading bodies first; hybrid does both; on-demand only is the legacy behavior.",
+    "recallModeOption_passive": "On-demand lookup only (legacy)",
+    "recallModeOption_proactive": "Proactive recall",
+    "recallModeOption_inject": "Inject header indexes",
+    "recallModeOption_hybrid": "Inject header indexes + proactive recall",
+    "injectScope": "Injection scope",
+    "injectScopeHint": "In inject/hybrid modes, choose whose header indexes to inject: long-term memory, workspace memory, or both.",
+    "injectScopeOption_long_term": "Long-term only",
+    "injectScopeOption_workspace": "Workspace only",
+    "injectScopeOption_both": "Long-term and workspace memory",
+    "injectCategories": "Long-term categories whose indexes to inject",
+    "injectCategoriesHint": "Only header indexes of checked long-term categories enter the system prompt; workspace memory is not restricted by this list.",
+    "injectCategoriesOption_preferences": "Preferences & collaboration",
+    "injectCategoriesOption_profile": "Profile & background",
+    "injectCategoriesOption_knowledge": "Reusable knowledge & experience",
+    "injectCategoriesOption_projects": "Long-term projects & relationships",
+    "injectCategoriesOption_other": "Other long-term information",
+    "injectMaxChars": "Index injection character budget",
+    "injectMaxCharsHint": "Maximum characters of header indexes (section IDs, titles and summaries only — no bodies) injected per prompt. The budget alternates across available workspace and long-term groups; index entries that do not fit are omitted whole and the model is told to use the recall tools.",
     "range": "{min}–{max}",
     "defaultIs": "Default: {value}",
     "save": "Save",
@@ -75,6 +97,8 @@
     "rangeError": "Enter a value from {min} to {max}.",
     "routeError": "Set both provider and model. Reasoning effort is available only with a fixed model.",
     "sourcesError": "Enter at least one distinct source kind.",
+    "categoriesError": "Select at least one long-term memory category.",
+    "optionError": "Choose a valid option.",
     "directoryError": "Enter a nonempty directory without a trailing slash or backslash."
   }
 }
